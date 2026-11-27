@@ -1,0 +1,246 @@
+<title>UPI Spend Signals</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column (~760px) with full-width chart panels; ranked opportunity list as the climax */
+:root{
+  --bg:#f7f8fa; --panel:#ffffff; --ink:#16202b; --muted:#5b6673; --rule:#e2e6eb; --grid:#eceff3;
+  --accent:#1d5fc4; --accent-soft:#e6efff;
+  --s1:#257de0; --s2:#f47230; --pos:#0a7d22; --neg:#c63536;
+  --f-display:"Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --panel:#181f27; --ink:#e8edf2; --muted:#9aa5b1; --rule:#2a333d; --grid:#232c35;
+  --accent:#6ea8ff; --accent-soft:#1c2a3f; --s1:#338ced; --s2:#e76624; --pos:#3cc35a; --neg:#ef6a6b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --panel:#181f27; --ink:#e8edf2; --muted:#9aa5b1; --rule:#2a333d; --grid:#232c35;
+  --accent:#6ea8ff; --accent-soft:#1c2a3f; --s1:#338ced; --s2:#e76624; --pos:#3cc35a; --neg:#ef6a6b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 64px}
+.wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(30px,5vw,44px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font:500 12px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:17px;color:var(--ink)}
+.muted{color:var(--muted)}
+section{display:flex;flex-direction:column;gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.kpi b{font:600 24px/1.1 var(--f-display);font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel .ttl{font-weight:600;font-size:14px}
+.panel .sub{font-size:13px;color:var(--muted)}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--muted);font:11px var(--f-mono)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font:12px/1.4 var(--f-mono);padding:6px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .1s}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:680px){.two{grid-template-columns:1fr}}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:12px}
+.up{color:var(--pos)} .down{color:var(--neg)}
+ol.opps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;counter-reset:o}
+ol.opps li{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px;display:grid;grid-template-columns:44px 1fr;gap:4px 14px}
+ol.opps li::before{counter-increment:o;content:counter(o);font:700 26px/1 var(--f-display);color:var(--accent);grid-row:span 4}
+ol.opps .why{font-size:14px}
+ol.opps .ev{font:12.5px/1.6 var(--f-mono);color:var(--muted)}
+ol.opps .tag{justify-self:start;font:500 11px/1 var(--f-mono);letter-spacing:.05em;text-transform:uppercase;background:var(--accent-soft);color:var(--accent);padding:5px 8px;border-radius:999px}
+.note{font-size:13px;color:var(--muted);border-left:2px solid var(--rule);padding-left:12px}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+code{font-family:var(--f-mono);font-size:12.5px}
+</style>
+
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:12px">
+  <div class="eyebrow">NPCI public statistics · data through Oct 2026</div>
+  <h1>UPI Spend Signals</h1>
+  <p class="lede">What 25 billion monthly UPI payments say about where Indian consumers spend, and which products to build or sell into that flow.</p>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><b>25,467 Mn</b><span>UPI txns in Oct 2026, +23% YoY</span></div>
+  <div class="kpi"><b>₹31.5 lakh Cr</b><span>value in Oct 2026, +16% YoY</span></div>
+  <div class="kpi"><b>₹603</b><span>avg merchant (P2M) payment, down from ₹731 in Oct 2022</span></div>
+  <div class="kpi"><b>63%</b><span>of txns are to merchants, but only 31% of value</span></div>
+</div>
+
+<section>
+  <div class="eyebrow">The short version</div>
+  <h2>UPI has become India's cash for small, daily purchases</h2>
+  <p>Volume is growing faster than value every year, so the average payment keeps shrinking. The growth is in groceries, dairies, bakeries, paan shops, digital gold and loan repayments. Bills, recharges and electronics are flat or falling on UPI. Payment apps are a closed market (PhonePe and Google Pay hold 77%), but the layers around the payment are open: small credit at checkout, tools for tiny merchants, micro-savings, and loan collections.</p>
+</section>
+
+<section>
+  <h2>1. Growth and shrinking ticket size</h2>
+  <div class="two">
+    <div class="panel"><div class="ttl">Monthly UPI transactions</div><div class="sub">Million, Jan 2019 – Oct 2026</div><div class="chart" id="c-vol"></div></div>
+    <div class="panel"><div class="ttl">Average ticket size, all UPI</div><div class="sub">₹ per transaction</div><div class="chart" id="c-tkt"></div></div>
+  </div>
+  <p>FY2024-25 closed at 241.6 billion transactions worth ₹314 lakh crore. The average ticket peaked near ₹1,860 in 2020 and is now ₹1,238. Each new wave of users brings smaller, more frequent payments.</p>
+</section>
+
+<section>
+  <h2>2. Merchant payments are small and getting smaller</h2>
+  <div class="panel">
+    <div class="ttl">Average ticket: person-to-person vs person-to-merchant</div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>P2P (sending money to people)</span><span><i style="background:var(--s2)"></i>P2M (paying merchants)</span></div>
+    <div class="chart" id="c-p2"></div>
+  </div>
+  <p>Merchant payments rose from 53% to 63% of volume since Oct 2022. A typical merchant payment is about ₹600, a quarter of the P2P average. The real money still moves P2P (69% of value), which includes informal payments to small shops and service providers who use personal accounts.</p>
+</section>
+
+<section>
+  <h2>3. What people buy: merchant categories</h2>
+  <div class="panel">
+    <div class="ttl">Year-on-year volume growth by category, Oct 2026 vs Oct 2025</div>
+    <div class="sub">Bar = growth %. Label = Oct 2026 volume (Mn txns) and avg ticket. All merchant UPI grew 24%.</div>
+    <div class="chart" id="c-mcc"></div>
+  </div>
+  <div class="note">Groceries alone are 4.15 billion txns a month at ₹217 each, 26% of all merchant UPI. "Debt collection agencies" is the code lenders use for EMI collection: 249 Mn payments worth ₹88,360 Cr, up 75%.</div>
+</section>
+
+<section>
+  <h2>4. Where: states and districts</h2>
+  <div class="panel">
+    <div class="ttl">UPI txns per person per month, Oct 2026 (larger states)</div>
+    <div class="sub">Only location-tagged txns (56% of total), divided by approximate 2026 population. Compare states with each other, not with the national total.</div>
+    <div class="chart" id="c-state"></div>
+  </div>
+  <div class="tbl panel">
+    <div class="ttl">Fastest-growing states, Oct 2026 vs Oct 2025</div>
+    <table><thead><tr><th>State</th><th>Txns (Mn)</th><th>YoY</th><th>Avg ticket</th></tr></thead><tbody>
+      <tr><td>Tripura</td><td>20.9</td><td class="up">+38%</td><td>₹1,238</td></tr>
+      <tr><td>Assam</td><td>278.3</td><td class="up">+35%</td><td>₹985</td></tr>
+      <tr><td>Sikkim</td><td>10.2</td><td class="up">+34%</td><td>₹1,389</td></tr>
+      <tr><td>Meghalaya</td><td>21.8</td><td class="up">+33%</td><td>₹1,170</td></tr>
+      <tr><td>Arunachal Pradesh</td><td>28.0</td><td class="up">+30%</td><td>₹1,292</td></tr>
+      <tr><td>West Bengal</td><td>577.9</td><td class="up">+29%</td><td>₹1,352</td></tr>
+      <tr><td>Gujarat</td><td>667.1</td><td class="up">+25%</td><td>₹1,488</td></tr>
+      <tr><td>Kerala</td><td>516.1</td><td class="up">+23%</td><td>₹1,358</td></tr>
+      <tr><td><span class="muted">Rajasthan (slowest large state)</span></td><td>615.6</td><td>+12%</td><td>₹1,421</td></tr>
+    </tbody></table>
+  </div>
+  <p>Usage is concentrated. Among 780 districts, the top 100 make up 60% of tagged volume and the bottom 400 just 10.5%. Bengaluru Urban (724 Mn) and Mumbai Suburban (644 Mn) each do more than all of Odisha. Delhi, Telangana and Maharashtra see 20 to 27 tagged txns per person a month; Bihar, UP, West Bengal and Jharkhand see 4 to 6. The Northeast and East are catching up fastest.</p>
+</section>
+
+<section>
+  <h2>5. Apps, credit and failures</h2>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel"><div class="ttl">App share of UPI volume, Oct 2026</div><div class="sub">YoY volume growth in label</div><div class="chart" id="c-apps"></div></div>
+    <div class="panel" style="gap:12px">
+      <div class="ttl">Signals from the ecosystem tables</div>
+      <ul style="font-size:14px">
+        <li><b>Payments declined by the user's side are rising.</b> At the five largest payer banks, about 11% of txns were business declines in Oct 2026 (wrong PIN, low balance, limits), up from 7.7% a year earlier. Yes Bank went from 9.8% to 14.5%.</li>
+        <li><b>Credit lines on UPI are early and concentrated.</b> Paytm handles 74% of credit-line value; Suryoday SFB issues 75%.</li>
+        <li><b>Credit-led apps are the fastest movers.</b> Navi +122%, KreditBee 0.5 to 15.5 Mn, super.money +58%, WhatsApp +155%. Cred is flat.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Ranked by size of flow × growth × how open the market is</div>
+  <h2>What to build or sell</h2>
+  <ol class="opps">
+    <li><h3>Small-ticket credit at the moment of payment</h3><span class="tag">Fintech · lending</span>
+      <p class="why">Offer ₹500 to ₹5,000 credit when a UPI payment would fail or a balance is low, sold through kirana and daily-needs checkouts. Partner with a bank or SFB for the credit line on UPI and compete on distribution and underwriting.</p>
+      <p class="ev">Business declines ~11% at top payer banks and rising · avg P2M ₹603 · credit-line market 74% one app, 75% one issuer · Navi +122%, KreditBee 30×</p></li>
+    <li><h3>An operating system for tiny daily-needs merchants</h3><span class="tag">B2B SaaS · merchant lending</span>
+      <p class="why">Billing, khata (customer credit ledger), reorder and supplier payments for grocery, dairy, bakery and paan shops, monetized through working-capital loans underwritten on their UPI inflows.</p>
+      <p class="ev">Groceries 4,152 Mn txns, +27% · bakeries +92% · dairies +70% · paan/tobacco +46% · variety stores +61% · tickets ₹66–₹217</p></li>
+    <li><h3>Micro-savings and investing in ₹10 to ₹100 steps</h3><span class="tag">Wealth · consumer</span>
+      <p class="why">Round-ups on every UPI payment and daily auto-saves into gold, silver, liquid funds or RDs, aimed at first-time savers outside the metros.</p>
+      <p class="ev">Digital gold 258 Mn txns, +123% YoY, ₹112 avg ticket · brokers ₹8,611 avg (a different, affluent user) · 23% volume growth vs 16% value growth</p></li>
+    <li><h3>Collections and repayment tools for lenders</h3><span class="tag">B2B · NBFC / MFI</span>
+      <p class="why">UPI-first EMI collection: reminders on WhatsApp, pay links, AutoPay mandate recovery, agent apps, and reconciliation for NBFCs, MFIs and small finance banks.</p>
+      <p class="ev">Debt-collection MCC 249 Mn txns, ₹88,360 Cr/month, +75% volume · avg ₹3,547 · 3.6× since Oct 2023</p></li>
+    <li><h3>Products for the East and Northeast</h3><span class="tag">Distribution · vernacular</span>
+      <p class="why">Take any of the above into the fastest-growing, least-served regions with local languages and assisted onboarding, where incumbents' marketing is weakest.</p>
+      <p class="ev">Tripura +38%, Assam +35%, Meghalaya +33%, West Bengal +29% · Bihar/UP 4–6 txns per person vs Delhi 27 · bottom 400 districts = 10.5% of volume</p></li>
+    <li><h3>Loyalty and ordering for small eateries</h3><span class="tag">Food · SaaS</span>
+      <p class="why">QR-linked loyalty, repeat-order and pre-order tools for fast food stalls and small restaurants that already take UPI but have no customer data.</p>
+      <p class="ev">Fast food 1,595 Mn txns at ₹122 · restaurants 1,347 Mn at ₹172 · together 18% of P2M volume</p></li>
+  </ol>
+  <div class="note"><b>Where not to play:</b> a new consumer payment app (PhonePe 45%, Google Pay 32%, Paytm 8%); telecom recharges (−3% YoY), utilities (−9%), electronics (−2%) and apparel chains, which are flat or shrinking on UPI.</div>
+</section>
+
+<section>
+  <h2>Sources and caveats</h2>
+  <ul class="muted" style="font-size:13px">
+    <li>All figures come from npci.org.in Product Statistics (monthly UPI, Apr 2016 – Oct 2026) and Ecosystem Statistics (P2P/P2M, merchant categories, state and district, UPI apps, payer PSP performance, credit lines). Downloaded 27 Nov 2026.</li>
+    <li>Merchant categories cover only the top ~30 codes NPCI publishes each month. A code that drops out of the list (passenger railways, taxis in Oct 2026) has no growth figure.</li>
+    <li>44% of Oct 2026 volume has no state tag, so state numbers are relative. Population figures are approximate 2026 projections I added, not NPCI data.</li>
+    <li>Business decline rates include wrong PINs and limit breaches, not only low balance. The credit opportunity is an inference from the trend, not something NPCI states.</li>
+  </ul>
+</section>
+</div>
+
+<script>
+const D={"monthly":[["2019-01",673,1634],["2019-02",674,1583],["2019-03",800,1669],["2019-04",782,1817],["2019-05",734,2078],["2019-06",755,1942],["2019-07",822,1780],["2019-08",918,1682],["2019-09",955,1691],["2019-10",1148,1666],["2019-11",1219,1553],["2019-12",1308,1548],["2020-01",1305,1657],["2020-02",1326,1678],["2020-03",1247,1656],["2020-04",1000,1512],["2020-05",1234,1769],["2020-06",1337,1958],["2020-07",1497,1940],["2020-08",1619,1843],["2020-09",1800,1828],["2020-10",2072,1864],["2020-11",2210,1769],["2020-12",2234,1863],["2021-01",2303,1872],["2021-02",2293,1854],["2021-03",2732,1848],["2021-04",2641,1869],["2021-05",2540,1932],["2021-06",2808,1950],["2021-07",3248,1867],["2021-08",3556,1798],["2021-09",3654,1791],["2021-10",4219,1829],["2021-11",4186,1836],["2021-12",4566,1811],["2022-01",4617,1802],["2022-02",4527,1826],["2022-03",5406,1777],["2022-04",5583,1761],["2022-05",5955,1749],["2022-06",5863,1730],["2022-07",6288,1690],["2022-08",6580,1630],["2022-09",6781,1646],["2022-10",7305,1658],["2022-11",7309,1629],["2022-12",7829,1637],["2023-01",8037,1616],["2023-02",7535,1640],["2023-03",8685,1624],["2023-04",8863,1597],["2023-05",9415,1582],["2023-06",9335,1581],["2023-07",9965,1539],["2023-08",10586,1489],["2023-09",10556,1496],["2023-10",11409,1504],["2023-11",11235,1548],["2023-12",12020,1517],["2024-01",12203,1509],["2024-02",12103,1510],["2024-03",13440,1472],["2024-04",13304,1477],["2024-05",14036,1457],["2024-06",13885,1445],["2024-07",14436,1430],["2024-08",14963,1377],["2024-09",15042,1372],["2024-10",16585,1417],["2024-11",15482,1392],["2024-12",16730,1390],["2025-01",16996,1382],["2025-02",16106,1364],["2025-03",18302,1354],["2025-04",17893,1338],["2025-05",18677,1346],["2025-06",18395,1307],["2025-07",19468,1289],["2025-08",20008,1242],["2025-09",19633,1268],["2025-10",20701,1318],["2025-11",20467,1286],["2025-12",21635,1293],["2026-01",21703,1306],["2026-02",20394,1316],["2026-03",22641,1304],["2026-04",22347,1299],["2026-05",23202,1289],["2026-06",22716,1273],["2026-07",23658,1263],["2026-08",24509,1217],["2026-09",24068,1220],["2026-10",25467,1238]],"p2":[["2022-01",2420,886,40.3],["2022-02",2523,860,41.9],["2022-03",2430,829,40.8],["2022-04",2428,784,40.5],["2022-05",2427,842,42.8],["2022-06",2424,836,43.7],["2022-07",2530,769,47.7],["2022-08",2534,728,50.0],["2022-09",2666,717,52.3],["2022-10",2703,731,53.0],["2022-11",2709,688,53.5],["2022-12",2753,687,54.0],["2023-01",2752,682,54.9],["2023-02",2830,672,55.1],["2023-03",2820,668,55.6],["2023-04",2809,639,56.5],["2023-05",2830,641,57.0],["2023-06",2834,653,57.5],["2023-07",2744,666,58.0],["2023-08",2687,641,58.5],["2023-09",2705,641,58.6],["2023-10",2716,658,58.9],["2023-11",2781,679,58.6],["2023-12",2834,654,60.4],["2024-01",2820,672,61.0],["2024-02",2843,651,60.8],["2024-03",2838,625,61.7],["2024-04",2869,639,62.4],["2024-05",2845,632,62.7],["2024-06",2802,642,62.8],["2024-07",2707,659,62.3],["2024-08",2639,617,62.4],["2024-09",2633,605,62.2],["2024-10",2677,648,62.1],["2024-11",2668,621,62.3],["2024-12",2672,608,62.1],["2025-01",2651,610,62.2],["2025-02",2660,586,62.5],["2025-03",2641,585,62.6],["2025-04",2647,584,63.5],["2025-05",2664,588,63.5],["2025-06",2574,583,63.7],["2025-07",2506,593,63.6],["2025-08",2412,570,63.5],["2025-09",2436,582,63.0],["2025-10",2479,634,62.9],["2025-11",2448,595,62.7],["2025-12",2440,599,62.3],["2026-01",2461,618,62.7],["2026-02",2516,604,62.7],["2026-03",2472,608,62.6],["2026-04",2491,604,63.1],["2026-05",2497,593,63.4],["2026-06",2451,597,63.5],["2026-07",2396,606,63.3],["2026-08",2319,577,63.3],["2026-09",2320,582,63.3],["2026-10",2328,603,63.2]]};
+const MCC=[["Digital gold",258.2,112,123],["Bakeries",521.5,136,92],["Loan EMIs (debt collection)",249.1,3547,75],["Dairies",307.8,215,70],["Online marketplaces",208.3,595,65],["Variety stores",115.6,405,61],["Family clothing",108.9,980,50],["Paan / tobacco shops",510.4,66,46],["Government services",148.0,740,40],["Securities brokers",96.1,8611,37],["Liquor shops",221.4,426,33],["Groceries",4151.7,217,27],["Fuel stations",770.5,599,17],["Fast food",1595.5,122,17],["Restaurants",1346.7,172,13],["Pharmacies",338.0,405,4],["Electronics shops",84.3,1307,-2],["Telecom recharges",845.7,286,-3],["Utility bills",143.1,1666,-9],["Uniforms & commercial clothing",77.6,1043,-13],["Men's & women's clothing",84.3,1349,-20]];
+const ST=[["Delhi",27.2],["Telangana",24.9],["Maharashtra",19.6],["Karnataka",18.6],["Haryana",16.0],["Kerala",14.3],["Tamil Nadu",12.7],["Andhra Pradesh",12.4],["Uttarakhand",11.8],["Gujarat",9.0],["Punjab",8.6],["Assam",7.7],["Rajasthan",7.4],["Odisha",7.1],["Madhya Pradesh",5.9],["West Bengal",5.8],["Uttar Pradesh",5.6],["Chhattisgarh",5.4],["Jharkhand",5.3],["Bihar",4.1]];
+const APPS=[["PhonePe",45.1,22],["Google Pay",31.9,13],["Paytm",7.9,35],["Navi",5.0,122],["super.money",1.6,58],["BHIM",1.1,117],["FamApp",1.0,71],["WhatsApp",0.8,155],["Others",5.6,null]];
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const fmt=n=>n.toLocaleString('en-IN');
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const lab=k=>{const [y,m]=k.split('-');return MN[+m-1]+' '+y};
+function tipFor(host){const t=document.createElement('div');t.className='tip';host.appendChild(t);return t}
+function line(id,keys,series,{w=380,h=220,yfmt=v=>fmt(v),tipf}={}){
+  const host=document.getElementById(id), m={l:48,r:10,t:10,b:24};
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`,role:'img'},host);
+  const all=series.flatMap(s=>s.v), lo=Math.min(0,...all)>=0?(series.minZero===false?Math.min(...all):0):Math.min(...all);
+  let ymin=series.ymin??0, ymax=Math.max(...all);
+  const step=niceStep((ymax-ymin)/4); ymax=Math.ceil(ymax/step)*step; ymin=Math.floor(ymin/step)*step;
+  const X=i=>m.l+(i/(keys.length-1))*(w-m.l-m.r), Y=v=>m.t+(1-(v-ymin)/(ymax-ymin))*(h-m.t-m.b);
+  for(let v=ymin;v<=ymax+1e-9;v+=step){el('line',{x1:m.l,x2:w-m.r,y1:Y(v),y2:Y(v),stroke:'var(--grid)','stroke-width':1},svg);const t=el('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end'},svg);t.textContent=yfmt(v)}
+  keys.forEach((k,i)=>{if(k.endsWith('-01')&&(+k.slice(0,4))%(keys.length>70?2:1)===0){const t=el('text',{x:X(i),y:h-6,'text-anchor':'middle'},svg);t.textContent=k.slice(0,4)}});
+  series.forEach(s=>{el('path',{d:s.v.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join(''),fill:'none',stroke:s.c,'stroke-width':2,'stroke-linejoin':'round'},svg);
+    const li=s.v.length-1; el('circle',{cx:X(li),cy:Y(s.v[li]),r:4,fill:s.c,stroke:'var(--panel)','stroke-width':2},svg)});
+  const cross=el('line',{y1:m.t,y2:h-m.b,stroke:'var(--muted)','stroke-width':1,opacity:0},svg);
+  const dots=series.map(s=>el('circle',{r:4,fill:s.c,stroke:'var(--panel)','stroke-width':2,opacity:0},svg));
+  const tip=tipFor(host);
+  const hit=el('rect',{x:m.l,y:0,width:w-m.l-m.r,height:h,fill:'transparent'},svg);
+  const move=e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)*w/r.width;let i=Math.round((sx-m.l)/(w-m.l-m.r)*(keys.length-1));i=Math.max(0,Math.min(keys.length-1,i));
+    cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('opacity',.5);
+    dots.forEach((d,j)=>{d.setAttribute('cx',X(i));d.setAttribute('cy',Y(series[j].v[i]));d.setAttribute('opacity',1)});
+    tip.innerHTML=tipf(i);tip.style.left=(X(i)*r.width/w)+'px';tip.style.top=(Y(Math.max(...series.map(s=>s.v[i])))*r.height/h)+'px';tip.style.opacity=1};
+  hit.addEventListener('pointermove',move);hit.addEventListener('pointerleave',()=>{tip.style.opacity=0;cross.setAttribute('opacity',0);dots.forEach(d=>d.setAttribute('opacity',0))});
+}
+function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const f=x/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
+function hbars(id,data,{labelW=170,max,min=0,valFmt,tipf,color='var(--s1)',rowH=24}){
+  const host=document.getElementById(id),w=640,h=data.length*rowH+24;
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`,role:'img'},host);
+  const x0=labelW, x1=w-150, X=v=>x0+(v-min)/(max-min)*(x1-x0), zero=X(0);
+  el('line',{x1:zero,x2:zero,y1:0,y2:h-20,stroke:'var(--rule)','stroke-width':1},svg);
+  const tip=tipFor(host);
+  data.forEach((d,i)=>{const y=i*rowH+4, v=d[1], a=Math.min(zero,X(v)), b=Math.max(zero,X(v));
+    const t=el('text',{x:x0-8,y:y+rowH/2+2,'text-anchor':'end'},svg);t.textContent=d[0];t.style.fill='var(--ink)';t.style.fontFamily='var(--f-body)';t.style.fontSize='12px';
+    el('rect',{x:a,y:y+4,width:Math.max(1,b-a),height:rowH-10,rx:3,fill:typeof color==='function'?color(d):color},svg);
+    const vt=el('text',{x:(v>=0?b:zero)+6,y:y+rowH/2+2},svg);vt.textContent=valFmt(d);
+    const hr=el('rect',{x:0,y:y,width:w,height:rowH,fill:'transparent'},svg);
+    hr.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect();tip.innerHTML=tipf(d);tip.style.left=(b*r.width/w)+'px';tip.style.top=((y+4)*r.height/h)+'px';tip.style.opacity=1});
+    hr.addEventListener('pointerleave',()=>tip.style.opacity=0)});
+}
+const mk=D.monthly.map(r=>r[0]);
+line('c-vol',mk,[{v:D.monthly.map(r=>r[1]),c:'var(--s1)'}],{yfmt:v=>v>=1000?(v/1000)+'k':v,tipf:i=>`${lab(mk[i])}<br>${fmt(D.monthly[i][1])} Mn txns`});
+const tk=[{v:D.monthly.map(r=>r[2]),c:'var(--s1)'}];tk.ymin=1000;
+line('c-tkt',mk,tk,{yfmt:v=>'₹'+fmt(v),tipf:i=>`${lab(mk[i])}<br>₹${fmt(D.monthly[i][2])} avg`});
+const pk=D.p2.map(r=>r[0]);
+line('c-p2',pk,[{v:D.p2.map(r=>r[1]),c:'var(--s1)'},{v:D.p2.map(r=>r[2]),c:'var(--s2)'}],{w:760,h:240,yfmt:v=>'₹'+fmt(v),tipf:i=>`${lab(pk[i])}<br>P2P ₹${fmt(D.p2[i][1])} · P2M ₹${fmt(D.p2[i][2])}<br>P2M share of txns ${D.p2[i][3]}%`});
+hbars('c-mcc',MCC.map(d=>[d[0],d[3],d[1],d[2]]),{max:130,min:-25,labelW:190,color:d=>d[1]>=0?'var(--s1)':'var(--neg)',valFmt:d=>`${d[1]>0?'+':''}${d[1]}%  ·  ${fmt(d[2])} Mn · ₹${fmt(d[3])}`,tipf:d=>`${d[0]}<br>${d[1]>0?'+':''}${d[1]}% YoY · ${fmt(d[2])} Mn txns<br>avg ticket ₹${fmt(d[3])}`});
+hbars('c-state',ST,{max:30,labelW:150,valFmt:d=>d[1].toFixed(1),tipf:d=>`${d[0]}<br>${d[1]} tagged txns per person / month`,rowH:22});
+hbars('c-apps',APPS,{max:50,labelW:120,rowH:30,color:d=>d[0]==='Others'?'var(--muted)':'var(--s1)',valFmt:d=>`${d[1]}%`+(d[2]!=null?`  (+${d[2]}%)`:''),tipf:d=>`${d[0]}<br>${d[1]}% of Oct 2026 volume`+(d[2]!=null?`<br>+${d[2]}% YoY`:'')});
+</script>
